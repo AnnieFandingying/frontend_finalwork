@@ -31,58 +31,66 @@
     </div>
 
     <!-- 主要内容区域 -->
-    <div class="flex-1 p-6 overflow-hidden">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+    <div class="flex-1 p-6 overflow-hidden min-h-0">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full min-h-0">
         
-        <!-- 学习路径推荐 -->
+        <!-- 导师侧栏 -->
         <div class="space-y-4">
           <div class="flex items-center gap-3 mb-4">
             <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-              <BookOpen :size="16" class="text-blue-600" />
+              <Lightbulb :size="16" class="text-blue-600" />
             </div>
-            <h3 class="font-bold text-gray-800">个性化学习路径</h3>
+            <h3 class="font-bold text-gray-800">AI 导师助手</h3>
           </div>
-          
+
           <div class="space-y-3">
-            <div 
-              v-for="path in learningPaths" 
-              :key="path.id"
-              @click="selectPath(path)"
-              class="p-4 border border-gray-100 rounded-xl hover:border-primary/30 hover:shadow-md transition-all cursor-pointer group"
+            <div
+              v-for="tip in mentorTips"
+              :key="tip.title"
+              class="p-4 border border-gray-100 rounded-xl bg-white shadow-sm"
             >
-              <div class="flex items-center justify-between mb-2">
-                <span class="font-semibold text-gray-800 group-hover:text-primary transition-colors">
-                  {{ path.title }}
-                </span>
-                <div class="text-xs px-2 py-1 bg-gray-100 rounded-full">
-                  {{ path.duration }}
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                  <component :is="tip.icon" :size="18" class="text-primary" />
                 </div>
-              </div>
-              <p class="text-sm text-gray-600 mb-3">{{ path.description }}</p>
-              <div class="flex items-center justify-between">
-                <div class="flex -space-x-1">
-                  <div 
-                    v-for="tech in path.technologies.slice(0, 3)" 
-                    :key="tech"
-                    class="w-6 h-6 bg-gray-200 rounded-full text-xs flex items-center justify-center border-2 border-white font-semibold"
-                    :class="getTechColor(tech)"
-                  >
-                    {{ tech.charAt(0) }}
-                  </div>
-                </div>
-                <div class="flex items-center gap-1">
-                  <div class="w-full bg-gray-100 rounded-full h-1.5 w-16">
-                    <div class="bg-primary h-1.5 rounded-full transition-all" :style="{ width: `${path.progress}%` }"></div>
-                  </div>
-                  <span class="text-xs text-gray-500 ml-1">{{ path.progress }}%</span>
+                <div>
+                  <p class="font-semibold text-gray-800">{{ tip.title }}</p>
+                  <p class="text-sm text-gray-600 mt-1">{{ tip.description }}</p>
                 </div>
               </div>
             </div>
+          </div>
+
+          <div class="p-5 border border-primary/20 rounded-xl bg-white shadow-sm">
+            <h4 class="font-semibold text-gray-800 mb-3">热门提问</h4>
+            <div class="space-y-2">
+              <button
+                v-for="question in hotQuestions"
+                :key="question"
+                @click="sendMessage(question)"
+                class="w-full text-left px-3 py-2 rounded-lg border border-gray-100 hover:border-primary/30 hover:bg-primary/5 transition-colors text-sm text-gray-700"
+              >
+                {{ question }}
+              </button>
+            </div>
+          </div>
+
+          <div class="p-5 border border-primary/20 rounded-xl bg-white shadow-sm">
+            <h4 class="font-semibold text-gray-800 mb-2">学习资源推荐</h4>
+            <p class="text-sm text-gray-600 mb-4">
+              想要系统掌握前端基础？访问我们精选的学习网站，获取最新的教程与练习素材。
+            </p>
+            <button
+              @click="openResource(recommendedResource.url)"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-colors"
+            >
+              访问 {{ recommendedResource.title }}
+            </button>
           </div>
         </div>
 
         <!-- 对话区域 -->
-        <div class="lg:col-span-2 flex flex-col bg-gray-50 rounded-xl">
+        <div class="lg:col-span-2 flex flex-col bg-gray-50 rounded-xl min-h-0">
           <!-- 对话头部 -->
           <div class="p-4 border-b border-gray-200 bg-white rounded-t-xl">
             <div class="flex items-center gap-3">
@@ -113,7 +121,11 @@
           </div>
 
           <!-- 消息列表 -->
-          <div ref="chatContainer" class="flex-1 p-4 overflow-y-auto space-y-4">
+          <div
+            ref="chatContainer"
+            class="flex-1 p-4 overflow-y-auto space-y-4 min-h-0"
+            @scroll="handleScroll"
+          >
             <!-- 欢迎消息 -->
             <div v-if="messages.length === 0" class="text-center py-8">
               <div class="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -144,14 +156,17 @@
             >
               <div 
                 :class="[
-                  'max-w-[80%] rounded-2xl p-4 shadow-sm',
+                  'max-w-[80%] rounded-2xl p-4 shadow-sm space-y-3',
                   message.role === 'user' 
                     ? 'bg-primary text-white rounded-br-md' 
                     : 'bg-white border border-gray-100 rounded-bl-md'
                 ]"
               >
-                <p class="text-sm leading-relaxed">{{ message.content }}</p>
-                <span class="text-xs opacity-70 mt-2 block">
+                <div
+                  class="text-sm leading-relaxed markdown-content"
+                  v-html="formatMessageContent(message)"
+                ></div>
+                <span class="text-xs opacity-70 block">
                   {{ formatTime(message.timestamp) }}
                 </span>
               </div>
@@ -168,6 +183,17 @@
               </div>
             </div>
           </div>
+
+          <button
+            v-if="showScrollToBottom"
+            @click="scrollToBottom(true)"
+            class="self-end mb-3 mr-6 px-3 py-2 bg-primary text-white rounded-full shadow transition hover:bg-primary/90"
+          >
+            <span class="flex items-center gap-2 text-sm">
+              <ArrowDown :size="16" />
+              查看最新
+            </span>
+          </button>
 
           <!-- 输入区域 -->
           <div class="p-4 bg-white border-t border-gray-200 rounded-b-xl">
@@ -208,8 +234,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, nextTick } from 'vue';
-import { Bot, BookOpen, Sparkles, Send, RotateCcw, Download } from 'lucide-vue-next';
+import { ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue';
+import { Bot, Sparkles, Send, RotateCcw, Download, ArrowDown, Lightbulb, MessageSquare, Target } from 'lucide-vue-next';
+import { initializeChat, sendMessageStream } from '../services/geminiService';
 
 interface Message {
   id: string;
@@ -218,48 +245,40 @@ interface Message {
   timestamp: Date;
 }
 
-interface LearningPath {
-  id: string;
-  title: string;
-  description: string;
-  duration: string;
-  technologies: string[];
-  progress: number;
-}
-
 // 响应式数据
 const messages = ref<Message[]>([]);
 const currentMessage = ref('');
 const isTyping = ref(false);
-const chatContainer = ref<HTMLElement>();
+const chatContainer = ref<HTMLDivElement | null>(null);
+const shouldAutoScroll = ref(true);
+const showScrollToBottom = ref(false);
+let previousBodyOverflow = '';
 
-// 学习路径数据
-const learningPaths = ref<LearningPath[]>([
+// 导师侧栏数据
+const mentorTips = [
   {
-    id: 'frontend-basics',
-    title: '前端基础入门',
-    description: '从 HTML、CSS 到 JavaScript，构建坚实基础',
-    duration: '4-6 周',
-    technologies: ['HTML', 'CSS', 'JS'],
-    progress: 75
+    title: '明确学习目标',
+    description: '告诉导师你正在攻克的知识点或项目情境，回答会更聚焦。',
+    icon: Lightbulb
   },
   {
-    id: 'vue-mastery',
-    title: 'Vue.js 进阶',
-    description: '掌握 Vue 3、组件开发和状态管理',
-    duration: '6-8 周',
-    technologies: ['Vue', 'Pinia', 'Router'],
-    progress: 45
+    title: '善用上下文',
+    description: '引用过往对话或贴上代码片段，让 AI 更好理解你的问题。',
+    icon: MessageSquare
   },
   {
-    id: 'fullstack-path',
-    title: '全栈开发之路',
-    description: '前后端全栈技能，成为独当一面的开发者',
-    duration: '12-16 周',
-    technologies: ['Vue', 'Node', 'DB'],
-    progress: 20
+    title: '拆解复杂任务',
+    description: '把难题拆成几个小问题，逐步向导师提问，效率更高。',
+    icon: Target
   }
-]);
+];
+
+const hotQuestions = [
+  '如何规划三周内掌握 Vue3 的学习路径？',
+  '请帮我讲讲 Flex 布局和 Grid 的核心区别。',
+  '给我一个适合初学者的前端项目练手方案。',
+  '遇到组件通信问题时该如何定位？'
+];
 
 // 快速建议
 const quickSuggestions = ref([
@@ -269,72 +288,116 @@ const quickSuggestions = ref([
   '职业发展规划'
 ]);
 
-// 方法
-const sendMessage = async (content: string) => {
-  if (!content.trim()) return;
+const recommendedResource = {
+  title: 'MDN Web Docs',
+  url: 'https://developer.mozilla.org/zh-CN/docs/Web'
+};
 
-  // 添加用户消息
+const systemInstruction = [
+  '你是一位前端基础知识导师，请围绕 HTML、CSS、JavaScript 等核心概念提供循序渐进的指导。必须按照以下格式返回内容：',
+  '主题：<一句话概括主题>',
+  '',
+  '知识点概述：<2-3 句话解释核心知识点，使用完整句子，不使用任何列表符号或特殊标记，不要使用 Markdown 标题>',
+  '',
+  '分步指导：<2-3 句话描述学习步骤，用自然语言，在句子之间加入换行，不使用项目符号、数字编号或 #、-、* 等符号>',
+  '',
+  '代码示例：<如需展示代码，请紧跟一段使用三反引号包裹的代码块，并写明语言；若无代码，请直接写“暂无示例”>',
+  '',
+  '延伸建议：<给出后续学习建议，使用自然语言，避免任何列表符号或 Markdown 标题符号>',
+  '',
+  '不要输出其他多余符号或 Markdown 控制字符，除非用于包裹代码。全部回答使用中文，并保持语气友好专业。'
+].join('\n');
+
+// 方法
+const sendMessage = async (rawContent: string) => {
+  const content = rawContent.trim();
+  if (!content || isTyping.value) return;
+
+  shouldAutoScroll.value = true;
+
   const userMessage: Message = {
     id: Date.now().toString(),
     role: 'user',
-    content: content.trim(),
+    content,
     timestamp: new Date()
   };
-  
+
   messages.value.push(userMessage);
   currentMessage.value = '';
-  
-  // 滚动到底部
+
   await nextTick();
   scrollToBottom();
-  
-  // 显示正在输入状态
+
   isTyping.value = true;
-  
-  // 模拟AI回复
-  setTimeout(() => {
-    const aiResponse = generateAIResponse(content);
-    const assistantMessage: Message = {
-      id: (Date.now() + 1).toString(),
-      role: 'assistant',
-      content: aiResponse,
-      timestamp: new Date()
-    };
-    
-    messages.value.push(assistantMessage);
+
+  const history = messages.value.slice(-6).map(message => ({
+    role: message.role === 'user' ? 'user' : 'assistant',
+    content: message.content
+  }));
+
+  const assistantMessage: Message = {
+    id: (Date.now() + 1).toString(),
+    role: 'assistant',
+    content: 'AI 正在思考...请稍候',
+    timestamp: new Date()
+  };
+
+  messages.value.push(assistantMessage);
+
+  await nextTick();
+  scrollToBottom(true);
+
+  try {
+    let hasChunk = false;
+
+    const stream = sendMessageStream(content, history);
+
+    for await (const chunk of stream) {
+      if (!chunk || !chunk.trim()) {
+        continue;
+      }
+
+      if (!hasChunk) {
+        hasChunk = true;
+        isTyping.value = false;
+        assistantMessage.content = '';
+      }
+
+      assistantMessage.content += chunk;
+      assistantMessage.timestamp = new Date();
+      messages.value = [...messages.value];
+
+      await nextTick();
+      scrollToBottom();
+    }
+
+    if (!hasChunk) {
+      assistantMessage.content = assistantMessage.content || 'AI 暂时没有回复，请稍后再试。';
+    }
+  } catch (error) {
+    console.error('Gemini chat error:', error);
+    assistantMessage.content = '抱歉，调用 AI 服务失败，请稍后再试。';
+  } finally {
     isTyping.value = false;
     nextTick(() => scrollToBottom());
-  }, 1500);
-};
-
-const sendCurrentMessage = () => {
-  sendMessage(currentMessage.value);
-};
-
-const generateAIResponse = (userMessage: string): string => {
-  const responses = {
-    'vue': '很好的选择！Vue.js 是一个渐进式的 JavaScript 框架。我建议你从基础语法开始，学习组件开发、响应式数据、生命周期钩子等核心概念。你可以先完成官方教程，然后尝试构建一些小项目来巩固知识。',
-    'javascript': 'JavaScript 技能的提升需要多方面的练习。我建议：1) 掌握 ES6+ 新特性；2) 理解异步编程（Promise、async/await）；3) 学习函数式编程概念；4) 多做算法题锻炼逻辑思维；5) 阅读优秀的开源代码。',
-    '项目': '项目实战是最好的学习方式！我建议你从简单的项目开始：TodoList → 天气应用 → 博客系统 → 电商网站。每个项目都要尝试使用不同的技术栈，并且要关注代码质量、性能优化和用户体验。',
-    '职业': '前端开发的职业道路很广阔。建议你：1) 扎实掌握基础技能；2) 选择一个主要方向深入（如 Vue/React）；3) 学习工程化工具；4) 培养设计思维；5) 提升沟通协作能力。记住，技术在变，但学习能力是永恒的。'
-  };
-  
-  for (const [keyword, response] of Object.entries(responses)) {
-    if (userMessage.toLowerCase().includes(keyword)) {
-      return response;
-    }
   }
-  
-  return '这是一个很好的问题！作为你的AI学习导师，我建议你可以从基础知识开始，循序渐进地学习。如果你能告诉我你的具体学习目标和当前水平，我可以为你制定更个性化的学习计划。';
 };
 
-const selectPath = (path: LearningPath) => {
-  const message = `我想了解「${path.title}」这个学习路径，请为我详细介绍一下。`;
-  sendMessage(message);
+const sendCurrentMessage = async () => {
+  await sendMessage(currentMessage.value);
 };
 
-const clearChat = () => {
+const openResource = (url: string) => {
+  if (!url) return;
+  window.open(url, '_blank', 'noopener');
+};
+
+const clearChat = async () => {
   messages.value = [];
+  currentMessage.value = '';
+  isTyping.value = false;
+  shouldAutoScroll.value = true;
+  await initializeChat(systemInstruction);
 };
 
 const exportChat = () => {
@@ -359,23 +422,348 @@ const formatTime = (date: Date): string => {
   });
 };
 
-const scrollToBottom = () => {
-  if (chatContainer.value) {
-    chatContainer.value.scrollTop = chatContainer.value.scrollHeight;
+const escapeHtml = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const normalizeFences = (input: string): string =>
+  input.replace(/```([A-Za-z0-9+#.-]*)/g, '\n```$1\n');
+
+const formatInlineMarkdown = (text: string): string => {
+  const escaped = escapeHtml(text);
+  return escaped
+    .replace(/(^|\s)#{1,6}(?=\s)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+};
+
+const renderMarkdown = (text: string): string => {
+  const lines = normalizeFences(text).split(/\r?\n/);
+  const htmlParts: string[] = [];
+  let inTable = false;
+  const tableRows: string[][] = [];
+  let inCodeBlock = false;
+  let codeLanguage = '';
+  const codeLines: string[] = [];
+
+  const flushTable = () => {
+    if (!inTable || !tableRows.length) {
+      tableRows.length = 0;
+      inTable = false;
+      return;
+    }
+
+    const [header, ...body] = tableRows;
+    const tableHtml: string[] = ['<div class="markdown-table-wrapper"><table class="markdown-table">'];
+    tableHtml.push('<thead><tr>');
+    header.forEach(cell => {
+      tableHtml.push(`<th>${formatInlineMarkdown(cell)}</th>`);
+    });
+    tableHtml.push('</tr></thead>');
+
+    if (body.length) {
+      tableHtml.push('<tbody>');
+      body.forEach(row => {
+        tableHtml.push('<tr>');
+        row.forEach(cell => {
+          tableHtml.push(`<td>${formatInlineMarkdown(cell)}</td>`);
+        });
+        tableHtml.push('</tr>');
+      });
+      tableHtml.push('</tbody>');
+    }
+
+    tableHtml.push('</table></div>');
+    htmlParts.push(tableHtml.join(''));
+    tableRows.length = 0;
+    inTable = false;
+  };
+
+  const flushCodeBlock = () => {
+    if (!inCodeBlock) return;
+    const codeContent = codeLines.join('\n');
+    const escaped = escapeHtml(codeContent);
+    const safeLanguage = codeLanguage.replace(/[^a-zA-Z0-9+#.-]/g, '').toLowerCase();
+    const languageClass = safeLanguage ? ` class="language-${safeLanguage}"` : '';
+    htmlParts.push(`<pre><code${languageClass}>${escaped}</code></pre>`);
+    codeLines.length = 0;
+    codeLanguage = '';
+    inCodeBlock = false;
+  };
+
+  for (const rawLine of lines) {
+    const fenceMatch = rawLine.match(/^```\s*(.*)$/);
+    if (fenceMatch) {
+      if (inCodeBlock) {
+        flushCodeBlock();
+      } else {
+        flushTable();
+        inCodeBlock = true;
+        codeLanguage = fenceMatch[1].trim();
+      }
+      continue;
+    }
+
+    if (inCodeBlock) {
+      codeLines.push(rawLine);
+      continue;
+    }
+
+    const line = rawLine.trim();
+
+    if (!line) {
+      flushTable();
+      htmlParts.push('<br />');
+      continue;
+    }
+
+    if (/^\|.+\|$/.test(line)) {
+      if (!inTable) {
+        flushTable();
+        inTable = true;
+      }
+
+      const cells = line
+        .split('|')
+        .slice(1, -1)
+        .map(cell => cell.trim())
+        .filter(cell => cell.length > 0);
+
+      if (cells.length) {
+        tableRows.push(cells);
+      }
+      continue;
+    }
+
+    if (inTable && /^\|?\s*[-:]+\s*(\|\s*[-:]+\s*)+\|?$/.test(line)) {
+      continue;
+    }
+
+    if (inTable) {
+      flushTable();
+    }
+
+    const headingMatch = line.match(/^#{1,6}\s*(.*)$/);
+    if (headingMatch) {
+      const headingText = headingMatch[1].trim();
+      if (headingText) {
+        htmlParts.push(`<p>${formatInlineMarkdown(headingText)}</p>`);
+      }
+      continue;
+    }
+
+    const bulletMatch = line.match(/^[-•]\s+(.*)$/);
+    if (bulletMatch) {
+      htmlParts.push(`<p>${formatInlineMarkdown(bulletMatch[1])}</p>`);
+      continue;
+    }
+
+    const orderedMatch = line.match(/^\d+\.\s+(.*)$/);
+    if (orderedMatch) {
+      htmlParts.push(`<p>${formatInlineMarkdown(orderedMatch[1])}</p>`);
+      continue;
+    }
+
+    htmlParts.push(`<p>${formatInlineMarkdown(line)}</p>`);
+  }
+
+  flushCodeBlock();
+  flushTable();
+  return htmlParts.join('');
+};
+
+const renderPlainText = (text: string): string => {
+  const lines = normalizeFences(text).split(/\r?\n/);
+  const htmlParts: string[] = [];
+  let inCodeBlock = false;
+  let codeLanguage = '';
+  const codeLines: string[] = [];
+
+  const flushCodeBlock = () => {
+    if (!inCodeBlock) return;
+    const codeContent = codeLines.join('\n');
+    const escaped = escapeHtml(codeContent);
+    const safeLanguage = codeLanguage.replace(/[^a-zA-Z0-9+#.-]/g, '').toLowerCase();
+    const languageClass = safeLanguage ? ` class="language-${safeLanguage}"` : '';
+    htmlParts.push(`<pre><code${languageClass}>${escaped}</code></pre>`);
+    codeLines.length = 0;
+    codeLanguage = '';
+    inCodeBlock = false;
+  };
+
+  for (const rawLine of lines) {
+    const fenceMatch = rawLine.match(/^```\s*(.*)$/);
+    if (fenceMatch) {
+      if (inCodeBlock) {
+        flushCodeBlock();
+      } else {
+        inCodeBlock = true;
+        codeLanguage = fenceMatch[1].trim();
+      }
+      continue;
+    }
+
+    if (inCodeBlock) {
+      codeLines.push(rawLine);
+      continue;
+    }
+
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      htmlParts.push('<br />');
+      continue;
+    }
+
+    const inlineProcessed = escapeHtml(trimmed).replace(/`([^`]+)`/g, (_match, code) => `<code>${escapeHtml(code)}</code>`);
+    htmlParts.push(`<p>${inlineProcessed}</p>`);
+  }
+
+  flushCodeBlock();
+  return htmlParts.join('');
+};
+
+const formatMessageContent = (message: Message): string =>
+  message.role === 'assistant'
+    ? renderMarkdown(message.content)
+    : renderPlainText(message.content);
+
+const scrollToBottom = (force = false) => {
+  if (!chatContainer.value) return;
+
+  if (force || shouldAutoScroll.value) {
+    chatContainer.value.scrollTo({
+      top: chatContainer.value.scrollHeight,
+      behavior: 'smooth'
+    });
+    shouldAutoScroll.value = true;
+    showScrollToBottom.value = false;
   }
 };
 
-const getTechColor = (tech: string): string => {
-  const colors: Record<string, string> = {
-    'HTML': 'bg-orange-100 text-orange-600',
-    'CSS': 'bg-blue-100 text-blue-600', 
-    'JS': 'bg-yellow-100 text-yellow-600',
-    'Vue': 'bg-green-100 text-green-600',
-    'Pinia': 'bg-purple-100 text-purple-600',
-    'Router': 'bg-indigo-100 text-indigo-600',
-    'Node': 'bg-green-100 text-green-600',
-    'DB': 'bg-gray-100 text-gray-600'
-  };
-  return colors[tech] || 'bg-gray-100 text-gray-600';
+const handleScroll = () => {
+  if (!chatContainer.value) return;
+
+  const el = chatContainer.value;
+  const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+  // Allow small threshold so slight offset doesn't disable自动滚动
+  shouldAutoScroll.value = distanceFromBottom < 200;
+  showScrollToBottom.value = !shouldAutoScroll.value;
 };
+
+onMounted(async () => {
+  if (typeof document !== 'undefined') {
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+
+  try {
+    await initializeChat(systemInstruction);
+  } catch (error) {
+    console.error('初始化 AI 聊天失败:', error);
+  }
+});
+
+onBeforeUnmount(() => {
+  if (typeof document !== 'undefined') {
+    document.body.style.overflow = previousBodyOverflow;
+  }
+});
+
+watch(
+  () => messages.value.length,
+  () => {
+    nextTick(() => scrollToBottom(true));
+  }
+);
+
+watch(isTyping, (typing: boolean) => {
+  if (!typing) {
+    nextTick(() => scrollToBottom(true));
+  }
+});
 </script>
+
+<style scoped>
+.markdown-heading {
+  font-weight: 600;
+  margin: 0.25rem 0;
+  color: #111827;
+}
+
+.markdown-heading.level-1 {
+  font-size: 1rem;
+}
+
+.markdown-heading.level-2 {
+  font-size: 0.95rem;
+}
+
+.markdown-heading.level-3,
+.markdown-heading.level-4,
+.markdown-heading.level-5,
+.markdown-heading.level-6 {
+  font-size: 0.9rem;
+}
+
+.markdown-content :deep(hr) {
+  border: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 0.5rem 0;
+}
+
+.markdown-table-wrapper {
+  overflow-x: auto;
+}
+
+.markdown-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  color: #374151;
+}
+
+.markdown-table th,
+.markdown-table td {
+  border: 1px solid #e5e7eb;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.markdown-table thead {
+  background-color: #f9fafb;
+  font-weight: 600;
+}
+
+.markdown-content :deep(p) {
+  margin: 0.25rem 0;
+}
+
+.markdown-content :deep(pre) {
+  background: #111827;
+  color: #f9fafb;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.markdown-content :deep(code) {
+  font-family: 'Fira Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  background: rgba(59, 130, 246, 0.1);
+  color: #1f2937;
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.35rem;
+}
+
+.markdown-content :deep(pre code) {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+</style>

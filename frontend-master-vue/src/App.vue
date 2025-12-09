@@ -23,7 +23,7 @@
   </div>
 
   <!-- 加载状态 -->
-  <div v-else-if="!isAuthenticated && (currentRoute === AppRoute.DASHBOARD || currentRoute === AppRoute.GRAPH || currentRoute === AppRoute.ARENA || currentRoute === AppRoute.NEWS || currentRoute === AppRoute.AI_TUTOR)" class="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center">
+  <div v-else-if="!isAuthenticated && (currentRoute === AppRoute.DASHBOARD || currentRoute === AppRoute.GRAPH || currentRoute === AppRoute.ARENA || currentRoute === AppRoute.NEWS || currentRoute === AppRoute.AI_TUTOR || currentRoute === AppRoute.DAILY_CHALLENGE)" class="min-h-screen bg-gradient-to-br from-orange-50 to-orange-100 flex items-center justify-center">
     <div class="text-center">
       <div class="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-orange-200 animate-pulse">
         <span class="text-white font-bold text-2xl">F</span>
@@ -33,7 +33,7 @@
   </div>
 
   <!-- 主界面 -->
-  <div v-else-if="isAuthenticated && (currentRoute === AppRoute.DASHBOARD || currentRoute === AppRoute.GRAPH || currentRoute === AppRoute.ARENA || currentRoute === AppRoute.NEWS || currentRoute === AppRoute.AI_TUTOR)" class="flex h-screen w-full bg-[#FDFBF7] text-dark font-sans overflow-hidden">
+  <div v-else-if="isAuthenticated && (currentRoute === AppRoute.DASHBOARD || currentRoute === AppRoute.GRAPH || currentRoute === AppRoute.ARENA || currentRoute === AppRoute.NEWS || currentRoute === AppRoute.AI_TUTOR || currentRoute === AppRoute.DAILY_CHALLENGE)" class="flex h-screen w-full bg-[#FDFBF7] text-dark font-sans overflow-hidden">
     <!-- Sidebar Navigation -->
     <nav class="w-20 lg:w-64 bg-white border-r border-gray-100 flex flex-col justify-between py-6 transition-all duration-300 z-50">
       <div class="flex flex-col items-center lg:items-start px-0 lg:px-6">
@@ -65,6 +65,12 @@
             label="AI 导师" 
             :active="currentRoute === AppRoute.AI_TUTOR" 
             @click="navigate(AppRoute.AI_TUTOR)" 
+          />
+          <NavItem 
+            :icon="CalendarCheck" 
+            label="每日一题" 
+            :active="currentRoute === AppRoute.DAILY_CHALLENGE" 
+            @click="navigate(AppRoute.DAILY_CHALLENGE)" 
           />
           <NavItem 
             :icon="Terminal" 
@@ -99,6 +105,7 @@
             <template v-else-if="currentRoute === AppRoute.ARENA">每日代码挑战</template>
             <template v-else-if="currentRoute === AppRoute.NEWS">前端情报局</template>
             <template v-else-if="currentRoute === AppRoute.AI_TUTOR">AI 学习导师</template>
+            <template v-else-if="currentRoute === AppRoute.DAILY_CHALLENGE">每日前端挑战</template>
           </h2>
           <div class="flex items-center gap-4">
             <div class="text-right hidden sm:block">
@@ -147,6 +154,10 @@
         <div v-if="currentRoute === AppRoute.AI_TUTOR" class="col-span-12 row-span-11">
           <AITutor />
         </div>
+
+        <div v-if="currentRoute === AppRoute.DAILY_CHALLENGE" class="col-span-12 row-span-11 overflow-y-auto">
+          <DailyChallenge />
+        </div>
       </div>
     </main>
   </div>
@@ -162,9 +173,10 @@ import CodingArena from './components/CodingArena.vue';
 import NewsFeed from './components/NewsFeed.vue';
 import Chat from './components/Chat.vue';
 import AITutor from './components/AITutor.vue';
+import DailyChallenge from './components/DailyChallenge.vue';
 import { AppRoute } from './types';
 import { INITIAL_GRAPH_DATA } from './constants';
-import { LayoutGrid, Network, Terminal, Newspaper, Bot, Settings, LogOut } from 'lucide-vue-next';
+import { LayoutGrid, Network, Terminal, Newspaper, Bot, CalendarCheck, Settings, LogOut } from 'lucide-vue-next';
 import { useAuth } from './services/authService';
 
 const currentRoute = ref<AppRoute>(AppRoute.LANDING);
@@ -172,7 +184,7 @@ const { user, isAuthenticated, logout, initializeAuth } = useAuth();
 
 const navigate = (route: AppRoute) => {
   // 保护需要认证的路由
-  const protectedRoutes = [AppRoute.DASHBOARD, AppRoute.GRAPH, AppRoute.ARENA, AppRoute.NEWS, AppRoute.AI_TUTOR];
+  const protectedRoutes = [AppRoute.DASHBOARD, AppRoute.GRAPH, AppRoute.ARENA, AppRoute.NEWS, AppRoute.AI_TUTOR, AppRoute.DAILY_CHALLENGE];
   
   if (protectedRoutes.includes(route) && !isAuthenticated.value) {
     // 如果尝试访问受保护的路由但未登录，跳转到登录页
@@ -204,7 +216,7 @@ onMounted(async () => {
   }
   
   // 如果未登录但在受保护页面，跳转到首页
-  const protectedRoutes = [AppRoute.DASHBOARD, AppRoute.GRAPH, AppRoute.ARENA, AppRoute.NEWS, AppRoute.AI_TUTOR];
+  const protectedRoutes = [AppRoute.DASHBOARD, AppRoute.GRAPH, AppRoute.ARENA, AppRoute.NEWS, AppRoute.AI_TUTOR, AppRoute.DAILY_CHALLENGE];
   if (!isAuthenticated.value && protectedRoutes.includes(currentRoute.value)) {
     navigate(AppRoute.LANDING);
   }
